@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuis Pola Seru - Kelas 1 SD</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Nunito', 'Quicksand', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+      min-height: 100vh;
+    }
+    .bounce-in {
+      animation: bounceIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes bounceIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes popPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+    .beat-active {
+      animation: popPulse 0.35s ease;
+      box-shadow: 0 0 0 4px #f59e0b;
+    }
+    .tap-btn {
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .tap-btn:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+    .tap-btn:not(:disabled):active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-amber-200">
+  <div class="max-w-2xl mx-auto px-4 py-6 sm:py-9">
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-5 bg-white/90 backdrop-blur rounded-2xl px-4 py-3 shadow-sm border-2 border-sky-100">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl sm:text-3xl" aria-hidden="true">🎨</span>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg text-sky-900 leading-tight">Kuis Pola Seru — Kelas 1</h1>
+          <p class="text-xs text-sky-600 font-semibold">Warna, Gambar, Bunyi &amp; Bentuk</p>
+        </div>
+      </div>
+      <button id="sound-toggle" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs sm:text-sm font-bold border border-sky-200 transition">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Suara Aktif</span>
+      </button>
+    </header>
+
+    <!-- Start Screen -->
+    <section id="start-screen" class="bg-white rounded-3xl shadow-lg border-4 border-sky-200 p-6 sm:p-8 text-center bounce-in">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-100 border-4 border-amber-300 text-4xl mb-4">
+        🧩
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-sky-900 mb-2">Hai, Adik Pintar!</h2>
+      <p class="text-slate-600 text-base sm:text-lg mb-6 max-w-md mx-auto">
+        Yuk bermain <strong>4 aktivitas pola</strong> yang seru! Kalau jawabanmu belum pas, nanti ada penjelasan supaya kamu langsung paham.
+      </p>
+
+      <div class="max-w-xs mx-auto mb-6 text-left">
+        <label for="student-name" class="block text-sm font-bold text-slate-700 mb-1.5">Nama Kamu (boleh dikosongkan):</label>
+        <input id="student-name" type="text" maxlength="30" placeholder="Contoh: Siti" class="w-full px-4 py-3 rounded-2xl border-2 border-sky-200 focus:border-sky-500 focus:outline-none text-base font-semibold bg-sky-50/40" />
+      </div>
+
+      <button id="start-btn" type="button" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-extrabold text-lg shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5 active:scale-95">
+        🚀 Ayo Mulai Bermain!
+      </button>
+    </section>
+
+    <!-- Quiz Screen -->
+    <main id="quiz-screen" class="hidden space-y-4">
+      <!-- Progress -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-sky-100">
+        <div class="flex items-center justify-between text-sm font-extrabold text-slate-700 mb-2">
+          <span id="progress-text" class="text-sky-800">Aktivitas 1 dari 4</span>
+          <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 px-3 py-1 rounded-full border border-amber-300">
+            ⭐ Bintang: <span id="live-score">0</span>
+          </span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-500 rounded-full transition-all duration-300" style="width: 25%"></div>
+        </div>
+      </div>
+
+      <!-- Activity Card -->
+      <div id="activity-card" class="bg-white rounded-3xl shadow-lg border-4 border-sky-200 p-5 sm:p-7 bounce-in">
+        <div class="flex items-center gap-2.5 mb-2">
+          <span id="act-badge" class="px-3 py-1 rounded-full bg-sky-500 text-white font-extrabold text-xs sm:text-sm">Aktivitas 1</span>
+          <span id="act-tag" class="text-xs sm:text-sm font-bold text-sky-700">Warnai Pola</span>
+        </div>
+        <h2 id="act-instruction" class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-snug mb-4"></h2>
+
+        <!-- Dynamic Activity Content -->
+        <div id="act-body" class="space-y-4"></div>
+
+        <!-- Feedback Box -->
+        <div id="feedback-box" class="hidden mt-5 rounded-2xl p-4 sm:p-5 border-2 bounce-in">
+          <div class="flex items-start gap-3">
+            <span id="feedback-emoji" class="text-3xl shrink-0"></span>
+            <div class="flex-1">
+              <h3 id="feedback-title" class="font-extrabold text-lg mb-1"></h3>
+              <p id="feedback-explanation" class="text-sm sm:text-base leading-relaxed font-medium"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Next Button -->
+        <div id="next-wrapper" class="hidden mt-5 flex justify-end">
+          <button id="next-btn" type="button" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-base sm:text-lg shadow-md transition transform hover:-translate-y-0.5 active:scale-95">
+            Aktivitas Berikutnya ➜
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Result Screen -->
+    <section id="result-screen" class="hidden space-y-5 bounce-in">
+      <div class="bg-white rounded-3xl shadow-lg border-4 border-amber-200 p-6 sm:p-8 text-center">
+        <div id="result-trophy" class="text-5xl sm:text-6xl mb-3">🏆</div>
+        <h2 id="result-heading" class="text-2xl sm:text-3xl font-extrabold text-sky-900 mb-1">Hore, Selesai!</h2>
+        <p id="result-subtitle" class="text-slate-600 font-semibold mb-5"></p>
+
+        <div class="inline-flex flex-col items-center bg-gradient-to-b from-amber-50 to-yellow-100 border-2 border-amber-300 rounded-3xl px-8 py-5 mb-5">
+          <span class="text-xs uppercase tracking-wider font-extrabold text-amber-700 mb-1">Nilai Kamu</span>
+          <div id="final-score-value" class="text-4xl sm:text-5xl font-black text-amber-600">100</div>
+          <div id="final-stars" class="text-2xl mt-2 tracking-widest">⭐⭐⭐⭐</div>
+          <p id="final-correct-count" class="text-sm font-bold text-amber-800 mt-1"></p>
+        </div>
+
+        <div>
+          <button id="restart-btn" type="button" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-extrabold text-lg shadow-md transition transform hover:-translate-y-0.5 active:scale-95">
+            🔄 Main Lagi
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-md border-2 border-sky-100 p-5 sm:p-6">
+        <h3 class="text-lg sm:text-xl font-extrabold text-sky-900 mb-4 flex items-center gap-2">
+          <span>📝</span> Ringkasan Aktivitas
+        </h3>
+        <div id="review-list" class="space-y-3"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const IMG_BOXES = "data:image/png;base64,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";
+    const IMG_HEART_STAR = "data:image/png;base64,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";
+    const IMG_SHAPES = "data:image/png;base64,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";
+
+    let currentStep = 0;
+    let score = 0;
+    let studentName = "";
+    let soundEnabled = true;
+    let stepCompleted = false;
+    let resultsLog = [];
+    let audioCtx = null;
+
+    // Activity states
+    let selectedPaintColor = "red";
+    let boxColors = Array(8).fill(null);
+
+    let selectedSticker = "heart";
+    let stickerSlots = Array(6).fill(null);
+
+    const soundExamplePattern = ["clap", "stomp", "clap", "stomp"];
+    let userSoundBeats = [];
+    let isPlayingDemo = false;
+
+    const startScreen = document.getElementById("start-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+
+    const studentNameInput = document.getElementById("student-name");
+    const startBtn = document.getElementById("start-btn");
+    const soundToggle = document.getElementById("sound-toggle");
+    const soundIcon = document.getElementById("sound-icon");
+    const soundLabel = document.getElementById("sound-label");
+
+    const progressText = document.getElementById("progress-text");
+    const progressBar = document.getElementById("progress-bar");
+    const liveScoreEl = document.getElementById("live-score");
+    const actBadge = document.getElementById("act-badge");
+    const actTag = document.getElementById("act-tag");
+    const actInstruction = document.getElementById("act-instruction");
+    const actBody = document.getElementById("act-body");
+
+    const feedbackBox = document.getElementById("feedback-box");
+    const feedbackEmoji = document.getElementById("feedback-emoji");
+    const feedbackTitle = document.getElementById("feedback-title");
+    const feedbackExplanation = document.getElementById("feedback-explanation");
+    const nextWrapper = document.getElementById("next-wrapper");
+    const nextBtn = document.getElementById("next-btn");
+
+    const resultTrophy = document.getElementById("result-trophy");
+    const resultHeading = document.getElementById("result-heading");
+    const resultSubtitle = document.getElementById("result-subtitle");
+    const finalScoreValue = document.getElementById("final-score-value");
+    const finalStars = document.getElementById("final-stars");
+    const finalCorrectCount = document.getElementById("final-correct-count");
+    const reviewList = document.getElementById("review-list");
+    const restartBtn = document.getElementById("restart-btn");
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        if (type === "correct") {
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + 0.25);
+          });
+        } else if (type === "wrong") {
+          [320, 240].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.22);
+          });
+        } else if (type === "finish") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.35);
+          });
+        } else if (type === "clap") {
+          const bufferSize = ctx.sampleRate * 0.12;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.03));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = 1400;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.45, now);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(now);
+        } else if (type === "stomp") {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(45, now + 0.18);
+          gain.gain.setValueAtTime(0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+      } catch (e) {}
+    }
+
+    soundToggle.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+      soundLabel.textContent = soundEnabled ? "Suara Aktif" : "Suara Mati";
+    });
+
+    startBtn.addEventListener("click", startQuiz);
+    restartBtn.addEventListener("click", startQuiz);
+
+    function startQuiz() {
+      studentName = studentNameInput.value.trim();
+      currentStep = 0;
+      score = 0;
+      resultsLog = [];
+      liveScoreEl.textContent = "0";
+      startScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      renderActivity();
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (currentStep < 3) {
+        currentStep++;
+        renderActivity();
+      } else {
+        showResults();
+      }
+    });
+
+    function showFeedback(isCorrect, titleText, explanationText, activityLabel) {
+      stepCompleted = true;
+      if (isCorrect) {
+        score++;
+        liveScoreEl.textContent = String(score);
+        playTone("correct");
+      } else {
+        playTone("wrong");
+      }
+
+      resultsLog.push({
+        label: activityLabel,
+        isCorrect,
+        explanation: explanationText
+      });
+
+      feedbackBox.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-900", "bg-amber-50", "border-amber-300", "text-amber-950");
+      if (isCorrect) {
+        feedbackBox.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-900");
+        feedbackEmoji.textContent = "🎉";
+      } else {
+        feedbackBox.classList.add("bg-amber-50", "border-amber-300", "text-amber-950");
+        feedbackEmoji.textContent = "💡";
+      }
+      feedbackTitle.textContent = titleText;
+      feedbackExplanation.textContent = explanationText;
+
+      nextBtn.textContent = currentStep === 3 ? "Lihat Hasil Kuis 🏆" : "Aktivitas Berikutnya ➜";
+      nextWrapper.classList.remove("hidden");
+    }
+
+    function renderActivity() {
+      stepCompleted = false;
+      feedbackBox.classList.add("hidden");
+      nextWrapper.classList.add("hidden");
+      actBody.innerHTML = "";
+
+      progressText.textContent = `Aktivitas ${currentStep + 1} dari 4`;
+      progressBar.style.width = `${((currentStep + 1) / 4) * 100}%`;
+      actBadge.textContent = `Aktivitas ${currentStep + 1}`;
+
+      if (currentStep === 0) renderActivity1();
+      else if (currentStep === 1) renderActivity2();
+      else if (currentStep === 2) renderActivity3();
+      else if (currentStep === 3) renderActivity4();
+    }
+
+    // AKTIVITAS 1: Warnai Pola
+    function renderActivity1() {
+      actTag.textContent = "Warnai Pola";
+      actInstruction.textContent = "Ayo warnai semua kotak di bawah ini! Ikuti polanya ya: Merah, Kuning, Merah, Kuning, sampai kotak terakhir!";
+
+      selectedPaintColor = "red";
+      boxColors = Array(8).fill(null);
+
+      actBody.innerHTML = `
+        <div class="bg-sky-50/70 rounded-2xl p-2.5 border-2 border-sky-100 flex flex-col items-center">
+          <span class="text-xs font-bold text-sky-700 mb-1.5">Contoh Kotak Pola:</span>
+          <img src="${IMG_BOXES}" alt="8 kotak kosong berurutan" class="max-w-full h-auto max-h-24 rounded-xl object-contain" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <span class="text-sm font-extrabold text-slate-700">Pilih Warna:</span>
+          <button id="pick-red" type="button" class="tap-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl border-4 border-sky-500 bg-rose-500 text-white font-extrabold shadow-sm">
+            <span class="w-4 h-4 rounded-full bg-white/30 inline-block"></span> Merah
+          </button>
+          <button id="pick-yellow" type="button" class="tap-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl border-4 border-transparent bg-amber-400 text-amber-950 font-extrabold shadow-sm">
+            <span class="w-4 h-4 rounded-full bg-white/50 inline-block"></span> Kuning
+          </button>
+        </div>
+
+        <div class="bg-sky-50 rounded-2xl p-4 border-2 border-sky-200">
+          <p class="text-xs font-bold text-center text-sky-800 mb-3">Ketuk setiap kotak di bawah untuk mewarnainya:</p>
+          <div id="paint-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2.5 justify-items-center"></div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-3 pt-1">
+          <button id="reset-paint" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+            🔄 Hapus Warna
+          </button>
+          <button id="check-paint" type="button" class="px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base shadow-md">
+            ✅ Cek Jawaban
+          </button>
+        </div>
+      `;
+
+      const pickRed = document.getElementById("pick-red");
+      const pickYellow = document.getElementById("pick-yellow");
+      const paintGrid = document.getElementById("paint-grid");
+      const resetPaint = document.getElementById("reset-paint");
+      const checkPaint = document.getElementById("check-paint");
+
+      function updatePickerUI() {
+        pickRed.classList.toggle("border-sky-500", selectedPaintColor === "red");
+        pickRed.classList.toggle("border-transparent", selectedPaintColor !== "red");
+        pickRed.classList.toggle("scale-105", selectedPaintColor === "red");
+
+        pickYellow.classList.toggle("border-sky-500", selectedPaintColor === "yellow");
+        pickYellow.classList.toggle("border-transparent", selectedPaintColor !== "yellow");
+        pickYellow.classList.toggle("scale-105", selectedPaintColor === "yellow");
+      }
+
+      function renderBoxes() {
+        paintGrid.innerHTML = "";
+        boxColors.forEach((col, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.disabled = stepCompleted;
+          btn.ariaLabel = `Kotak ${idx + 1}`;
+          let bgClass = "bg-white border-slate-300 text-slate-400";
+          let label = String(idx + 1);
+          if (col === "red") {
+            bgClass = "bg-rose-500 border-rose-700 text-white";
+            label = "M";
+          } else if (col === "yellow") {
+            bgClass = "bg-amber-400 border-amber-600 text-amber-950";
+            label = "K";
+          }
+          btn.className = `tap-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-3 font-extrabold text-base flex items-center justify-center shadow-sm ${bgClass}`;
+          btn.textContent = label;
+          btn.addEventListener("click", () => {
+            if (stepCompleted) return;
+            boxColors[idx] = selectedPaintColor;
+            renderBoxes();
+          });
+          paintGrid.appendChild(btn);
+        });
+      }
+
+      pickRed.addEventListener("click", () => { selectedPaintColor = "red"; updatePickerUI(); });
+      pickYellow.addEventListener("click", () => { selectedPaintColor = "yellow"; updatePickerUI(); });
+      resetPaint.addEventListener("click", () => {
+        if (stepCompleted) return;
+        boxColors = Array(8).fill(null);
+        renderBoxes();
+      });
+
+      checkPaint.addEventListener("click", () => {
+        if (stepCompleted) return;
+        if (boxColors.some((c) => c === null)) {
+          alertBoxNotice("Ayo warnai semua 8 kotaknya dulu ya sebelum dicek!");
+          return;
+        }
+        const expected = ["red", "yellow", "red", "yellow", "red", "yellow", "red", "yellow"];
+        const isCorrect = boxColors.every((c, i) => c === expected[i]);
+        checkPaint.disabled = true;
+        resetPaint.disabled = true;
+        renderBoxes();
+
+        if (isCorrect) {
+          showFeedback(
+            true,
+            "Hebat! Pola Warnamu Benar! 🎨",
+            "Semua kotak sudah diwarnai berselang-seling dengan benar: Merah - Kuning - Merah - Kuning - Merah - Kuning - Merah - Kuning.",
+            "Aktivitas 1: Warnai Pola (Merah - Kuning)"
+          );
+        } else {
+          showFeedback(
+            false,
+            "Ups, polanya belum pas nih!",
+            "Ingat aturannya ya: kotak ke-1 Merah, ke-2 Kuning, ke-3 Merah, ke-4 Kuning, ke-5 Merah, ke-6 Kuning, ke-7 Merah, dan ke-8 Kuning. Jadi warnanya harus bergantian terus!",
+            "Aktivitas 1: Warnai Pola (Merah - Kuning)"
+          );
+        }
+      });
+
+      renderBoxes();
+    }
+
+    function alertBoxNotice(msg) {
+      feedbackBox.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-900", "bg-amber-50", "border-amber-300", "text-amber-950");
+      feedbackBox.classList.add("bg-amber-50", "border-amber-300", "text-amber-950");
+      feedbackEmoji.textContent = "👆";
+      feedbackTitle.textContent = "Lengkapi dulu ya!";
+      feedbackExplanation.textContent = msg;
+    }
+
+    // AKTIVITAS 2: Tiru Pola
+    function renderActivity2() {
+      actTag.textContent = "Tiru Pola";
+      actInstruction.textContent = "Lihat gambar hati dan bintang di bawah! Ayo tiru polanya ke dalam 6 kotak kosong dengan stiker ❤️ dan ⭐.";
+
+      selectedSticker = "heart";
+      stickerSlots = Array(6).fill(null);
+
+      actBody.innerHTML = `
+        <div class="bg-sky-50/70 rounded-2xl p-3 border-2 border-sky-100 flex flex-col items-center">
+          <span class="text-xs font-bold text-sky-700 mb-1.5">Pola yang Harus Ditiru:</span>
+          <img src="${IMG_HEART_STAR}" alt="Pola hati bintang hati bintang hati bintang" class="max-w-full h-auto max-h-24 rounded-xl object-contain" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <span class="text-sm font-extrabold text-slate-700">Pilih Stiker:</span>
+          <button id="pick-heart" type="button" class="tap-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl border-4 border-sky-500 bg-rose-100 text-rose-900 font-extrabold shadow-sm">
+            ❤️ Hati
+          </button>
+          <button id="pick-star" type="button" class="tap-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl border-4 border-transparent bg-amber-100 text-amber-900 font-extrabold shadow-sm">
+            ⭐ Bintang
+          </button>
+        </div>
+
+        <div class="bg-sky-50 rounded-2xl p-4 border-2 border-sky-200">
+          <p class="text-xs font-bold text-center text-sky-800 mb-3">Ketuk kotak kosong untuk menempelkan stiker:</p>
+          <div id="sticker-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-3 justify-items-center"></div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-3 pt-1">
+          <button id="reset-stickers" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+            🔄 Ulangi
+          </button>
+          <button id="check-stickers" type="button" class="px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base shadow-md">
+            ✅ Cek Jawaban
+          </button>
+        </div>
+      `;
+
+      const pickHeart = document.getElementById("pick-heart");
+      const pickStar = document.getElementById("pick-star");
+      const stickerGrid = document.getElementById("sticker-grid");
+      const resetStickers = document.getElementById("reset-stickers");
+      const checkStickers = document.getElementById("check-stickers");
+
+      function updateStickerPicker() {
+        pickHeart.classList.toggle("border-sky-500", selectedSticker === "heart");
+        pickHeart.classList.toggle("border-transparent", selectedSticker !== "heart");
+        pickStar.classList.toggle("border-sky-500", selectedSticker === "star");
+        pickStar.classList.toggle("border-transparent", selectedSticker !== "star");
+      }
+
+      function renderSlots() {
+        stickerGrid.innerHTML = "";
+        stickerSlots.forEach((val, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.disabled = stepCompleted;
+          btn.ariaLabel = `Kotak stiker ${idx + 1}`;
+          btn.className = "tap-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-sky-300 bg-white text-3xl flex items-center justify-center shadow-sm";
+          btn.textContent = val === "heart" ? "❤️" : val === "star" ? "⭐" : "";
+          if (!val) {
+            btn.innerHTML = `<span class="text-xs font-bold text-slate-300">${idx + 1}</span>`;
+          }
+          btn.addEventListener("click", () => {
+            if (stepCompleted) return;
+            stickerSlots[idx] = selectedSticker;
+            renderSlots();
+          });
+          stickerGrid.appendChild(btn);
+        });
+      }
+
+      pickHeart.addEventListener("click", () => { selectedSticker = "heart"; updateStickerPicker(); });
+      pickStar.addEventListener("click", () => { selectedSticker = "star"; updateStickerPicker(); });
+      resetStickers.addEventListener("click", () => {
+        if (stepCompleted) return;
+        stickerSlots = Array(6).fill(null);
+        renderSlots();
+      });
+
+      checkStickers.addEventListener("click", () => {
+        if (stepCompleted) return;
+        if (stickerSlots.some((s) => s === null)) {
+          alertBoxNotice("Ayo isi semua 6 kotak stikernya dulu ya!");
+          return;
+        }
+        const expected = ["heart", "star", "heart", "star", "heart", "star"];
+        const isCorrect = stickerSlots.every((s, i) => s === expected[i]);
+        checkStickers.disabled = true;
+        resetStickers.disabled = true;
+        renderSlots();
+
+        if (isCorrect) {
+          showFeedback(
+            true,
+            "Pintar! Kamu Berhasil Meniru Polanya! 🌟",
+            "Urutanmu sudah sama persis dengan gambar contoh: Hati (❤️), Bintang (⭐), Hati (❤️), Bintang (⭐), Hati (❤️), Bintang (⭐).",
+            "Aktivitas 2: Tiru Pola (Hati & Bintang)"
+          );
+        } else {
+          showFeedback(
+            false,
+            "Hampir benar! Yuk lihat lagi gambar contohnya.",
+            "Gambar contoh dimulai dari Hati (❤️), lalu Bintang (⭐), bergantian sampai kotak ke-6: ❤️ - ⭐ - ❤️ - ⭐ - ❤️ - ⭐.",
+            "Aktivitas 2: Tiru Pola (Hati & Bintang)"
+          );
+        }
+      });
+
+      renderSlots();
+    }
+
+    // AKTIVITAS 3: Tepuk dan Hentak
+    function renderActivity3() {
+      actTag.textContent = "Tepuk dan Hentak";
+      actInstruction.textContent = "Ayo main pola bunyi! Dengarkan bunyi dari temanmu, lalu tiru dan lanjutkan 4 bunyi yang sama di bawah ya!";
+
+      userSoundBeats = [];
+      isPlayingDemo = false;
+
+      actBody.innerHTML = `
+        <div class="bg-amber-50 rounded-2xl p-4 border-2 border-amber-200 text-center space-y-3">
+          <p class="text-sm font-extrabold text-amber-900">1. Dengarkan Pola Bunyi Temanmu:</p>
+          <div id="demo-beats" class="flex justify-center gap-3">
+            ${soundExamplePattern.map((b, i) => `
+              <div id="demo-beat-${i}" class="w-14 h-14 rounded-2xl bg-white border-2 border-amber-300 flex flex-col items-center justify-center shadow-sm">
+                <span class="text-2xl">${b === "clap" ? "👏" : "🦶"}</span>
+                <span class="text-[10px] font-bold text-slate-600">${b === "clap" ? "Tepuk" : "Hentak"}</span>
+              </div>
+            `).join("")}
+          </div>
+          <button id="play-demo-btn" type="button" class="tap-btn px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-sm">
+            🔊 Putar Bunyi Contoh
+          </button>
+        </div>
+
+        <div class="bg-sky-50 rounded-2xl p-4 border-2 border-sky-200 text-center space-y-3">
+          <p class="text-sm font-extrabold text-sky-900">2. Giliranmu! Tekan tombol untuk meniru &amp; melanjutkan pola:</p>
+          <div class="flex justify-center gap-4">
+            <button id="btn-clap" type="button" class="tap-btn flex-1 max-w-[160px] py-3.5 px-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-base shadow-md">
+              👏 Tepuk Tangan
+            </button>
+            <button id="btn-stomp" type="button" class="tap-btn flex-1 max-w-[160px] py-3.5 px-4 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white font-extrabold text-base shadow-md">
+              🦶 Hentak Kaki
+            </button>
+          </div>
+          <div id="user-beats-display" class="flex justify-center gap-2.5 pt-2 min-h-[60px]"></div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-3 pt-1">
+          <button id="reset-sound" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+            🔄 Ulangi Bunyi
+          </button>
+          <button id="check-sound" type="button" class="px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base shadow-md">
+            ✅ Cek Jawaban
+          </button>
+        </div>
+      `;
+
+      const playDemoBtn = document.getElementById("play-demo-btn");
+      const btnClap = document.getElementById("btn-clap");
+      const btnStomp = document.getElementById("btn-stomp");
+      const userBeatsDisplay = document.getElementById("user-beats-display");
+      const resetSound = document.getElementById("reset-sound");
+      const checkSound = document.getElementById("check-sound");
+
+      function renderUserBeats() {
+        userBeatsDisplay.innerHTML = "";
+        for (let i = 0; i < 4; i++) {
+          const val = userSoundBeats[i];
+          const box = document.createElement("div");
+          box.className = "w-14 h-14 rounded-2xl border-2 flex flex-col items-center justify-center " +
+            (val ? "bg-white border-sky-400 shadow-sm" : "bg-white/60 border-dashed border-sky-300");
+          if (val) {
+            box.innerHTML = `<span class="text-2xl">${val === "clap" ? "👏" : "🦶"}</span><span class="text-[10px] font-bold text-slate-600">${val === "clap" ? "Tepuk" : "Hentak"}</span>`;
+          } else {
+            box.innerHTML = `<span class="text-xs font-bold text-slate-400">${i + 1}</span>`;
+          }
+          userBeatsDisplay.appendChild(box);
+        }
+      }
+
+      playDemoBtn.addEventListener("click", () => {
+        if (isPlayingDemo) return;
+        isPlayingDemo = true;
+        playDemoBtn.disabled = true;
+        soundExamplePattern.forEach((beat, idx) => {
+          setTimeout(() => {
+            playTone(beat);
+            const el = document.getElementById(`demo-beat-${idx}`);
+            if (el) {
+              el.classList.add("beat-active");
+              setTimeout(() => el.classList.remove("beat-active"), 380);
+            }
+            if (idx === soundExamplePattern.length - 1) {
+              setTimeout(() => {
+                isPlayingDemo = false;
+                playDemoBtn.disabled = false;
+              }, 400);
+            }
+          }, idx * 550);
+        });
+      });
+
+      function addBeat(type) {
+        if (stepCompleted || userSoundBeats.length >= 4) return;
+        playTone(type);
+        userSoundBeats.push(type);
+        renderUserBeats();
+      }
+
+      btnClap.addEventListener("click", () => addBeat("clap"));
+      btnStomp.addEventListener("click", () => addBeat("stomp"));
+      resetSound.addEventListener("click", () => {
+        if (stepCompleted) return;
+        userSoundBeats = [];
+        renderUserBeats();
+      });
+
+      checkSound.addEventListener("click", () => {
+        if (stepCompleted) return;
+        if (userSoundBeats.length < 4) {
+          alertBoxNotice("Ayo tekan tombol Tepuk atau Hentak sampai 4 kotak bunyi terisi penuh ya!");
+          return;
+        }
+        const isCorrect = userSoundBeats.every((b, i) => b === soundExamplePattern[i]);
+        btnClap.disabled = true;
+        btnStomp.disabled = true;
+        resetSound.disabled = true;
+        checkSound.disabled = true;
+
+        if (isCorrect) {
+          showFeedback(
+            true,
+            "Keren! Iramamu Tepat Sekali! 👏🦶",
+            "Kamu berhasil meniru dan melanjutkan pola bunyinya: Tepuk (👏) - Hentak (🦶) - Tepuk (👏) - Hentak (🦶). Kamu juga bisa praktik bergantian bersama teman!",
+            "Aktivitas 3: Tepuk dan Hentak"
+          );
+        } else {
+          showFeedback(
+            false,
+            "Wah, bunyinya masih tertukar!",
+            "Dengarkan lagi pola temanmu: pertama Tepuk (👏), kedua Hentak (🦶), ketiga Tepuk (👏), keempat Hentak (🦶). Jadi harus bergantian ya!",
+            "Aktivitas 3: Tepuk dan Hentak"
+          );
+        }
+      });
+
+      renderUserBeats();
+    }
+
+    // AKTIVITAS 4: Lengkapi Bentuk
+    function renderActivity4() {
+      actTag.textContent = "Lengkapi Bentuk";
+      actInstruction.textContent = "Lihat pola bentuk di bawah ini! Bentuk apa yang cocok untuk mengisi kotak tanda tanya (?)?";
+
+      actBody.innerHTML = `
+        <div class="bg-sky-50/70 rounded-2xl p-3 border-2 border-sky-100 flex justify-center">
+          <img src="${IMG_SHAPES}" alt="Pola segitiga ungu, persegi hijau, segitiga ungu, persegi hijau, dan tanda tanya" class="max-w-full h-auto max-h-28 rounded-xl object-contain" />
+        </div>
+
+        <p class="text-sm font-extrabold text-slate-700 text-center">Pilih bentuk yang benar:</p>
+
+        <div id="shape-options" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button type="button" data-shape="triangle" class="tap-btn flex sm:flex-col items-center justify-center gap-3 p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 font-extrabold text-slate-800">
+            <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+              <polygon points="24,6 44,42 4,42" fill="#9333ea" stroke="#7e22ce" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+            <span>A. Segitiga Ungu</span>
+          </button>
+          <button type="button" data-shape="square" class="tap-btn flex sm:flex-col items-center justify-center gap-3 p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 font-extrabold text-slate-800">
+            <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="8" y="8" width="32" height="32" rx="6" fill="#14b8a6" stroke="#0f766e" stroke-width="3"/>
+            </svg>
+            <span>B. Persegi Hijau</span>
+          </button>
+          <button type="button" data-shape="circle" class="tap-btn flex sm:flex-col items-center justify-center gap-3 p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 font-extrabold text-slate-800">
+            <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="18" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+            </svg>
+            <span>C. Lingkaran Kuning</span>
+          </button>
+        </div>
+      `;
+
+      const shapeBtns = document.querySelectorAll("#shape-options button");
+      shapeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (stepCompleted) return;
+          const chosen = btn.dataset.shape;
+          const isCorrect = chosen === "triangle";
+
+          shapeBtns.forEach((b) => {
+            b.disabled = true;
+            if (b.dataset.shape === "triangle") {
+              b.classList.remove("border-slate-200", "bg-slate-50");
+              b.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-900");
+            } else if (b.dataset.shape === chosen && !isCorrect) {
+              b.classList.remove("border-slate-200", "bg-slate-50");
+              b.classList.add("border-rose-400", "bg-rose-50", "text-rose-900");
+            } else {
+              b.classList.add("opacity-60");
+            }
+          });
+
+          if (isCorrect) {
+            showFeedback(
+              true,
+              "Betul Sekali! Jawabannya Segitiga Ungu! 🔺",
+              "Polanya selalu bergantian: Segitiga Ungu, Persegi Hijau, Segitiga Ungu, Persegi Hijau. Jadi setelah Persegi Hijau pasti Segitiga Ungu!",
+              "Aktivitas 4: Lengkapi Bentuk"
+            );
+          } else {
+            showFeedback(
+              false,
+              "Belum tepat, yuk amati lagi polanya!",
+              "Lihat urutannya dari kiri: Segitiga Ungu → Persegi Hijau → Segitiga Ungu → Persegi Hijau. Setelah Persegi Hijau, bentuk berikutnya adalah A. Segitiga Ungu!",
+              "Aktivitas 4: Lengkapi Bentuk"
+            );
+          }
+        });
+      });
+    }
+
+    function showResults() {
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+
+      const total = 4;
+      const points = Math.round((score / total) * 100);
+      const displayName = studentName ? `, ${studentName}` : "";
+
+      finalScoreValue.textContent = String(points);
+      finalCorrectCount.textContent = `Kamu berhasil menyelesaikan ${score} dari ${total} aktivitas dengan tepat`;
+      finalStars.textContent = "⭐".repeat(Math.max(1, score)) + "☆".repeat(total - Math.max(1, score));
+
+      if (score === total) {
+        resultTrophy.textContent = "🏆";
+        resultHeading.textContent = `Hebat Sekali${displayName}!`;
+        resultSubtitle.textContent = "Semua aktivitas pola berhasil kamu taklukkan!";
+      } else if (score >= 2) {
+        resultTrophy.textContent = "🌟";
+        resultHeading.textContent = `Bagus Sekali${displayName}!`;
+        resultSubtitle.textContent = "Kamu sudah makin jago mengenali pola!";
+      } else {
+        resultTrophy.textContent = "💪";
+        resultHeading.textContent = `Tetap Semangat${displayName}!`;
+        resultSubtitle.textContent = "Yuk baca penjelasannya di bawah dan coba main lagi!";
+      }
+
+      playTone("finish");
+      if (score >= 2 && typeof confetti === "function") {
+        try {
+          confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+        } catch (e) {}
+      }
+
+      reviewList.innerHTML = "";
+      resultsLog.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = `p-4 rounded-2xl border-2 ${item.isCorrect ? "bg-emerald-50/70 border-emerald-200" : "bg-rose-50/60 border-rose-200"}`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-1">
+            <p class="font-extrabold text-slate-800 text-sm sm:text-base">${item.label}</p>
+            <span class="shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-full ${item.isCorrect ? "bg-emerald-200 text-emerald-900" : "bg-rose-200 text-rose-900"}">
+              ${item.isCorrect ? "Tepat ✅" : "Perlu Latihan 💡"}
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${item.explanation}</p>
+        `;
+        reviewList.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>
